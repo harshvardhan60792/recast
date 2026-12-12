@@ -143,7 +143,6 @@ function render(template, page, site) {
 function csp(html) {
   // a preview inside another host's viewer keeps that host's own policy instead
   if (process.env.RECAST_PREVIEW) return html
-    .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="claude:search" content="Recast, a file converter that runs in the browser. Drop a picture, video, sound file, document or table on an inked dial and press the format you want. Drawn like a two-ink riso print with dot-matrix lettering.">')
     .replace('</head>', '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@200..800&family=Doto:ROND,wght@0..100,100..900&display=swap">\n</head>')
     .replace('<main id="main">', '<p class="preview-note">Preview of the look and feel. Converting is switched off here and works on the published site.</p>\n<main id="main">');
   const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
