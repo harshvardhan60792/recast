@@ -6,6 +6,14 @@ import { convert, combinePdf, warm, pdfThumb, zip } from './run.js';
 import { optionsFor } from './options.js';
 
 const $ = (s) => document.querySelector(s);
+
+// Where the site starts (a conversion page lives one folder down), and the conversion
+// this page is set to, if any: on /heic-to-jpg/ every HEIC dropped becomes a JPG at once.
+const ROOT = new URL(document.documentElement.dataset.root || './', location.href);
+const PRESET = (() => {
+  const { from, to } = document.documentElement.dataset;
+  return from && to && engineFor(from, to) ? { from, to } : null;
+})();
 const h = (tag, attrs = {}, ...kids) => {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -101,6 +109,16 @@ async function add(list) {
   }
   if (!added.length) return;
   cur = added[0];
+  if (PRESET) {
+    const fits = added.filter((f) => engineFor(f.format, PRESET.to));
+    draw();
+    for (const f of fits) start(f, PRESET.to, undefined, true);
+    const misfits = added.length - fits.length;
+    if (misfits) toast(misfits === 1 && added.length === 1
+      ? `This file can’t become ${ext(PRESET.to).toUpperCase()}. Choose another format on the dial.`
+      : `${plural(misfits, 'file')} can’t become ${ext(PRESET.to).toUpperCase()}; the others are converting.`);
+    return;
+  }
   const t = canRead(cur.format) && targetsFor(cur.format)[0];
   if (t) warm(t.engine, cur.format, t.to);
   draw();
@@ -123,11 +141,21 @@ function draw() {
   drawCore();
   drawTargets();
   drawRack();
-  $('#samples').hidden = files.length > 0;
+  $('#samples').hidden = files.length > 0 || !!PRESET;
 }
 
 function drawCore() {
   dial.classList.toggle('has-file', !!cur);
+  dial.classList.toggle('preset', !cur && !!PRESET);
+  if (!cur && PRESET) {
+    const code = ext(PRESET.from);
+    core.replaceChildren(
+      h('div', { class: `readout${code.length > 4 ? ' long' : ''}`, 'aria-hidden': 'true' }, h('span', { text: code }), h('span', { text: code })),
+      h('p', { class: 'slot-sub', text: `Drop files here. Each becomes ${ext(PRESET.to).toUpperCase()} as soon as it lands.` }),
+      h('button', { type: 'button', class: 'btn btn--ink', text: 'Choose files', onclick: () => $('#picker').click() }),
+    );
+    return;
+  }
   if (!cur) {
     core.replaceChildren(
       h('p', { class: 'slot-title', text: 'drop a file' }),
@@ -156,6 +184,13 @@ function drawCore() {
 
 function drawTargets() {
   const lit = new Set();
+  if (!cur && PRESET) {
+    lit.add(0);
+    targetsEl.replaceChildren(h('span', { class: 'target target--goal', 'aria-hidden': 'true', style: { '--a': '0deg', '--i': 0 } }, ext(PRESET.to)));
+    paintTicks(lit);
+    warm(engineFor(PRESET.from, PRESET.to), PRESET.from, PRESET.to);
+    return;
+  }
   if (!cur || !canRead(cur.format)) { targetsEl.replaceChildren(); paintTicks(lit); return; }
   const f = cur;
   const list = targetsFor(f.format);
@@ -477,14 +512,42 @@ addEventListener('paste', (e) => {
 document.querySelectorAll('[data-sample]').forEach((b) => (b.onclick = async () => {
   try {
     const name = b.dataset.sample;
-    const r = await fetch(new URL(`samples/${name}`, document.baseURI));
+    const r = await fetch(new URL(`samples/${name}`, ROOT));
     if (!r.ok) throw 0;
     add([new File([await r.blob()], name)]);
   } catch { toast('The sample could not be loaded.'); }
 }));
 
+// "Open with Recast" from the computer's file manager, once Recast is installed
+if ('launchQueue' in window) {
+  window.launchQueue.setConsumer(async (params) => {
+    if (!params.files?.length) return;
+    add(await Promise.all(params.files.map((handle) => handle.getFile())));
+  });
+}
+
+// files shared to Recast from another app (the phone's share sheet); the service worker keeps them for us
+async function takeShared() {
+  const params = new URLSearchParams(location.search);
+  if (!params.has('shared')) return;
+  history.replaceState(null, '', location.pathname);
+  try {
+    const cache = await caches.open('recast-shared');
+    const keys = await cache.keys();
+    const list = [];
+    for (const req of keys) {
+      const res = await cache.match(req);
+      list.push(new File([await res.blob()], decodeURIComponent(res.headers.get('x-name') || 'shared-file'), { type: res.headers.get('content-type') || '' }));
+      await cache.delete(req);
+    }
+    if (list.length) add(list);
+    else toast('Nothing was shared. Try sharing the file again.');
+  } catch { toast('The shared file could not be opened.'); }
+}
+
 draw();
+takeShared();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  addEventListener('load', () => navigator.serviceWorker.register(new URL('sw.js', document.baseURI)).catch(() => {}));
+  addEventListener('load', () => navigator.serviceWorker.register(new URL('sw.js', ROOT), { scope: ROOT.href }).catch(() => {}));
 }

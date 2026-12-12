@@ -118,10 +118,9 @@ a { color: var(--cobalt); text-underline-offset: 3px; }
 /* ---------------------------------------------------------------- the bench */
 main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px) 40px; }
 .bench { display: flex; flex-direction: column; align-items: center; }
-.lede {
-  max-width: 34ch; text-align: center; margin: 8px 0 10px;
-  font-size: clamp(17px, 2.1vw, 19px); color: var(--soft); text-wrap: balance;
-}
+.lede { max-width: 40ch; text-align: center; margin: 8px 0 10px; text-wrap: balance; }
+.lede h1 { font-size: clamp(22px, 3vw, 30px); font-weight: 700; line-height: 1.15; letter-spacing: -.01em; color: var(--graphite); }
+.lede p { margin-top: 4px; font-size: clamp(16px, 2vw, 18px); color: var(--soft); }
 
 /* the dial: an instrument drawn in ink, with the formats around its edge */
 .dial { position: relative; width: var(--S); height: var(--S); margin: 4px 0 6px; }
@@ -137,7 +136,7 @@ main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 clamp
   font: 600 13.5px var(--dots); font-variation-settings: 'ROND' 100; letter-spacing: .22em;
   fill: var(--soft); transition: opacity .4s var(--ease);
 }
-.dial.has-file .bezel { opacity: 0; }
+.dial.has-file .bezel, .dial.preset .bezel { opacity: 0; }
 .dial-track { fill: none; stroke: var(--fog); stroke-width: 1; opacity: .5; }
 .dial-run {
   fill: none; stroke: var(--pink); stroke-width: 7; stroke-linecap: round;
@@ -169,6 +168,8 @@ main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 clamp
 .target[data-state='done'] { border-color: var(--cobalt); color: var(--cobalt); box-shadow: inset 0 0 0 1.5px var(--cobalt); }
 .target[data-state='done']:hover { color: var(--on-cobalt); }
 .target[data-state='error'] { border-style: dashed; color: var(--soft); }
+/* on a conversion page, before any file: where the file is going */
+.target--goal { pointer-events: none; border-color: var(--cobalt); color: var(--cobalt); border-style: dashed; }
 @keyframes target-in { from { opacity: 0; translate: 0 6px; } }
 
 /* the core plate: the drop slot when empty, the file's readout when full */
@@ -279,6 +280,48 @@ main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 clamp
 .adjust input[type='range'] { width: 140px; accent-color: var(--cobalt); }
 .adjust .btn { min-height: 38px; }
 
+/* ---------------------------------------------------------------- the guide: a spec sheet under the instrument */
+.guide {
+  margin: 64px auto 0; max-width: 1040px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 28px 56px; align-items: start;
+  padding-top: 26px; border-top: 1.5px solid var(--graphite);
+}
+.guide h2 { font-size: 21px; font-weight: 700; line-height: 1.25; margin: 30px 0 12px; }
+.guide h2:first-child { margin-top: 0; }
+.guide h3 { font-size: 16.5px; font-weight: 700; }
+.guide-main { max-width: 64ch; }
+.steps { counter-reset: step; display: grid; gap: 12px; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 2.4ch 1fr; gap: 12px; align-items: baseline; }
+.steps li::before { content: counter(step); font: 900 26px/1 var(--dots); font-variation-settings: 'ROND' 100; color: var(--cobalt); }
+.notes { display: grid; gap: 10px; }
+.notes li { padding-left: 18px; position: relative; }
+.notes li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--pink); }
+.faq { display: grid; gap: 16px; margin: 0; }
+.faq dt { font-weight: 700; }
+.faq dd { margin: 2px 0 0; color: var(--soft); }
+
+.guide-side { display: grid; gap: 14px; }
+.spec { background: var(--paper); border-radius: 10px; padding: 16px 18px 18px; box-shadow: 0 1px 0 var(--fog); }
+.spec-code { font: 900 44px/.9 var(--dots); font-variation-settings: 'ROND' 100; text-transform: lowercase; color: var(--cobalt); margin-bottom: 10px; }
+.spec h3 { margin-bottom: 4px; }
+.spec p:last-child { font-size: 15.5px; color: var(--soft); }
+.more { display: grid; gap: 8px; padding: 4px 2px 0; }
+.more h3 { margin-top: 10px; }
+.more ul, .every ul { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+.more a, .every a {
+  display: inline-block; padding: 5px 12px; border: 1.5px solid var(--fog); border-radius: 999px;
+  color: var(--graphite); text-decoration: none; font-size: 15px; font-weight: 600; background: var(--film);
+  transition: border-color .15s, color .15s;
+}
+.more a:hover, .every a:hover { border-color: var(--cobalt); color: var(--cobalt); }
+.more-also { font-size: 15px; color: var(--soft); }
+.more-all a { border: 0; padding: 0; background: none; color: var(--cobalt); text-decoration: underline; }
+
+.guide--home { display: block; }
+.every-lede { color: var(--soft); max-width: 64ch; margin-bottom: 22px; }
+.every { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 22px 32px; }
+.every-group h3 { margin-bottom: 8px; }
+
 /* ---------------------------------------------------------------- footer, dialogs, overlays */
 .foot {
   display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; align-items: center;
@@ -323,6 +366,12 @@ dialog::backdrop { background: color-mix(in srgb, var(--film) 70%, transparent);
   .bar-nav { gap: 10px; }
   .target { padding: 0 6px; }
   .foot { flex-direction: column; align-items: flex-start; }
+  .guide { grid-template-columns: 1fr; margin-top: 44px; }
+}
+@media (max-width: 900px) and (min-width: 641px) {
+  .guide { grid-template-columns: 1fr; }
+  .guide-side { grid-template-columns: 1fr 1fr; }
+  .more { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

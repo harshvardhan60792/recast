@@ -1,38 +1,21 @@
 import { defineConfig } from 'vite';
-import { createHash } from 'node:crypto';
+import { site } from './scripts/site.mjs';
 
-// A strict Content-Security-Policy for the built site: no third-party hosts at all.
-// The one inline script (theme before first paint) is allowed by its hash.
-function csp() {
-  return {
-    name: 'recast-csp',
-    apply: 'build',
-    transformIndexHtml(html) {
-      const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
-      const policy = [
-        "default-src 'self'",
-        `script-src 'self' 'wasm-unsafe-eval' blob: ${hashes.join(' ')}`,
-        "worker-src 'self' blob:",
-        "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data: blob:",
-        "media-src 'self' blob:",
-        "font-src 'self' data:",
-        "connect-src 'self' data: blob:",
-        "frame-src 'self' blob: data:",
-        "object-src 'none'",
-        "base-uri 'self'",
-        "form-action 'none'",
-      ].join('; ');
-      return html.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta http-equiv="Content-Security-Policy" content="${policy}">`);
-    },
-  };
-}
-
+// The pages, sitemap, manifest and strict Content-Security-Policy come from scripts/site.mjs.
+// The policy allows no third-party hosts at all; the one inline script is allowed by its hash.
 export default defineConfig({
   base: './',
-  plugins: [csp()],
+  plugins: [site()],
   worker: { format: 'es' },
   optimizeDeps: { exclude: ['@jsquash/avif', '@jsquash/webp', 'heic-to'] },
+  preview: {
+    // the same headers the live site sends (public/_headers), so tests see what visitors see
+    headers: {
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'require-corp',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  },
   build: {
     target: 'es2022',
     assetsInlineLimit: 0,

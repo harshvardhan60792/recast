@@ -20,6 +20,16 @@ Recast changes a file into another format, right in your browser. Drop a picture
 
 With several files open you can convert them all to one format, or put pictures and PDFs together into a single PDF.
 
+### A page for each conversion
+
+Besides the home page, the build makes about 100 pages such as `/heic-to-jpg/`, `/word-to-pdf/` and `/mp4-to-mp3/`. Each is the same converter, set to that conversion: drop a file and it converts straight away, with nothing else to press. Underneath is a short guide for that pair: the steps, what to expect (quality, transparency, what is and isn't carried over), the common questions, and links to related conversions. The list lives in [`src/pages.js`](src/pages.js); add a line there to add a page.
+
+These pages are what people find in a search engine, so the build also writes a `sitemap.xml`, `robots.txt`, canonical addresses and link previews for them.
+
+### Like an app
+
+Recast can be installed from the browser's menu. Once installed it opens files from the computer's **Open with** menu, appears in the phone's **Share** menu (share a photo to Recast to convert it), and works with no connection.
+
 ## Why it's quick
 
 - **Nothing runs until you press a format.** When a file lands, Recast reads just enough of it to recognise it. Pointing at a format starts loading the code it needs, so by the time you click, it's ready.
@@ -50,11 +60,15 @@ That serves the site at http://localhost:5173 with live reload. To make the prod
 npm run build
 ```
 
-The build is plain static files and can be hosted anywhere: GitHub Pages, Netlify, Cloudflare Pages or any web server.
+The build is plain static files and can be hosted anywhere. Set `SITE_URL` (or `homepage` in `package.json`) to the address the site will live at, so the sitemap and canonical links point there:
+
+```bash
+SITE_URL=https://example.pages.dev npm run build
+```
 
 ### Tests
 
-`npm test` builds nothing itself; run `npm run build` first. It then drives the built site in headless Chromium, converts real files through the interface (about 90 conversions, each output fed back in as an input) and reports what passed.
+`npm test` builds nothing itself; run `npm run build` first. It then drives the built site in headless Chromium, converts real files through the interface (about 90 conversions, each output fed back in as an input), checks every conversion page, the one-step drop, sharing from another app and offline use, and reports what passed.
 
 ```bash
 npm run build && npm test
@@ -62,13 +76,30 @@ npm run build && npm test
 
 It uses Playwright; install it with `npm i -D playwright && npx playwright install chromium` if you don't have it.
 
-## Publishing on GitHub Pages
+## Publishing for free
 
-The repository includes a workflow (`.github/workflows/deploy.yml`) that builds and publishes the site on every push to `main`.
+Either of these costs nothing. Pick one and keep it: search engines tie a page's ranking to its address, so moving later starts over.
 
-1. Push the code to a GitHub repository.
-2. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
-3. Push to `main` (or run the workflow from the **Actions** tab). The site appears at `https://<your-user>.github.io/<repository>/`.
+### Cloudflare Pages (recommended)
+
+No bandwidth limit, a short address of your choosing (`https://<name>.pages.dev`), and it sends the headers in [`public/_headers`](public/_headers), which turn on multi-threaded AVIF encoding and tighter security.
+
+1. Make a free Cloudflare account and open **Workers & Pages → Create → Pages → Connect to Git**.
+2. Choose this repository. Build command: `npm run build`. Build output directory: `dist`.
+3. Under **Environment variables**, add `SITE_URL` = `https://<name>.pages.dev`.
+4. Save and deploy. Every push to `main` publishes again.
+5. Delete `.github/workflows/deploy.yml`, which is only for GitHub Pages.
+
+### GitHub Pages
+
+Uses only your GitHub account. The site lives at `https://<your-user>.github.io/<repository>/`. GitHub Pages has a soft limit of 100 GB of traffic a month and ignores `_headers`, so AVIF encoding runs on one thread.
+
+1. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
+2. Push to `main`, or run the workflow from the **Actions** tab. The workflow fills in `SITE_URL` by itself.
+
+### After it's live
+
+Add the site to [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters) (both free), and submit `sitemap.xml`. They show which searches the pages appear for, without adding any tracking to the site.
 
 ## How it's built
 
@@ -78,6 +109,7 @@ There's no framework: the interface is plain JavaScript and CSS, bundled with Vi
 src/
   main.js        the dial, files, results and saving
   formats.js     what Recast reads and writes, and how it recognises a file
+  pages.js       the conversion pages and the text on them
   options.js     the settings under "Adjust"
   run.js         sends each job to the right converter
   worker.js      background worker host
@@ -90,6 +122,11 @@ src/
     data.js      JSON, YAML, TOML, XML
     subs.js      SRT and WebVTT
     archive.js   zip, tar, tar.gz (fflate)
+scripts/
+  site.mjs       build step: conversion pages, sitemap, manifest, security policy
+  test.mjs       the end-to-end test
+public/
+  sw.js          offline support and the share-sheet receiver
 ```
 
 Each converter is a module with one `convert()` function, so adding a format usually means adding a line to `formats.js` and a case to one engine.

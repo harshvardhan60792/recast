@@ -146,6 +146,77 @@ const n = await page.locator('.ticket[data-state="done"]').count();
 results.push({ file: '2 files', to: 'webp each', ok: n === 2, meta: `${n} done` });
 await page.screenshot({ path: join(out, 'screen-batch.png'), fullPage: true });
 
+// ---------------------------------------------------------------- conversion pages, sharing, offline
+const B = `http://localhost:${PORT}`;
+const check = (file, to, ok, meta) => results.push({ file, to, ok: !!ok, meta });
+const waitDone = (n = 1) => page.waitForFunction((n) => [...document.querySelectorAll('.ticket')].filter((t) => t.dataset.state === 'done' || t.dataset.state === 'error').length >= n, n, { timeout: 60000 }).catch(() => {});
+
+// every page exists and is set to its pair
+const { PAGES } = await import('../src/pages.js');
+let missing = [];
+for (const p of PAGES) {
+  const r = await page.request.get(`${B}/${p.slug}/`);
+  const html = await r.text();
+  if (!r.ok() || !html.includes(`data-from="${p.from}" data-to="${p.to}"`) || !html.includes(`<h1>${p.fromName} to ${p.toName}</h1>`)) missing.push(p.slug);
+}
+check(`${PAGES.length} pages`, 'served', !missing.length, missing.length ? `broken: ${missing.join(', ')}` : 'all set to their pair');
+
+// one step: on /heic-to-jpg/ a dropped photo becomes a JPG with nothing else to press
+await page.goto(`${B}/heic-to-jpg/`);
+check('/heic-to-jpg/', 'heading', (await page.locator('h1').innerText()) === 'HEIC to JPG', await page.title());
+check('/heic-to-jpg/', 'goal mark', (await page.locator('.target--goal').innerText()).trim() === 'jpg');
+await page.setInputFiles('#picker', join(out, 'photo.heic'));
+await waitDone();
+const auto = await page.locator('.ticket').first().innerText();
+check('/heic-to-jpg/', 'converts on drop', /photo\.jpg/.test(auto) && (await page.locator('.ticket').first().getAttribute('data-state')) === 'done', auto.replace(/\s+/g, ' ').slice(0, 90));
+await page.screenshot({ path: join(out, 'screen-page.png'), fullPage: true });
+
+// a file that can't become the page's format is opened normally, with a word about it
+await page.goto(`${B}/word-to-pdf/`);
+await page.setInputFiles('#picker', ['notes.txt', 'tone.wav'].map((n) => join(out, n)));
+await waitDone();
+const toastText = await page.locator('#toast').innerText();
+check('/word-to-pdf/', 'mixed files', /can’t become PDF/.test(toastText) && (await page.locator('.ticket[data-state="done"]').count()) === 1, toastText);
+
+// files shared from another app arrive through the service worker
+await page.goto(`${B}/`);
+await page.evaluate(() => navigator.serviceWorker.ready);
+if (!(await page.evaluate(() => !!navigator.serviceWorker.controller))) await page.reload();
+const landed = await page.evaluate(async () => {
+  const fd = new FormData();
+  fd.append('files', new File(['# Shared\n\nHello from another app.\n'], 'shared.md', { type: 'text/markdown' }));
+  return (await fetch('./share', { method: 'POST', body: fd })).url;
+});
+await page.goto(landed);
+await page.locator('.file-name').waitFor({ timeout: 5000 }).catch(() => {});
+check('share sheet', 'opens file', (await page.locator('.file-name').innerText().catch(() => '')) === 'shared.md', landed.replace(B, ''));
+
+// the page is cross-origin isolated (multi-threaded AVIF), and previews still draw under it
+check('headers', 'isolated', await page.evaluate(() => crossOriginIsolated));
+await page.goto(`${B}/markdown-to-html/`);
+await page.setInputFiles('#picker', join(out, 'field-notes.md'));
+await waitDone();
+const framed = await page.frameLocator('.preview iframe').locator('h1').count().catch(() => 0);
+check('html preview', 'draws', framed > 0);
+
+// offline: a conversion page still opens and converts
+await page.goto(`${B}/csv-to-json/`);
+await ctx.setOffline(true);
+await page.reload();
+const offH1 = await page.locator('h1').innerText().catch(() => '');
+await page.setInputFiles('#picker', join(out, 'planets.csv'));
+await waitDone();
+check('offline', '/csv-to-json/', offH1 === 'CSV to JSON' && (await page.locator('.ticket').first().getAttribute('data-state')) === 'done', offH1);
+await ctx.setOffline(false);
+
+const phone = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+await phone.goto(`${B}/heic-to-jpg/`);
+await phone.waitForTimeout(400);
+await phone.screenshot({ path: join(out, 'screen-page-phone.png') });
+await phone.goto(`${B}/`);
+await phone.waitForTimeout(400);
+await phone.screenshot({ path: join(out, 'screen-home-phone.png'), fullPage: true });
+
 await browser.close();
 stop();
 

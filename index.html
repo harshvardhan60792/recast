@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Recast: change a file into another format</title>
-<meta name="description" content="Convert pictures, video, sound, documents and tables in your browser. Nothing is uploaded; it works offline.">
+<!--head:start--><title>Recast</title><!--head:end-->
 <meta name="theme-color" content="#e3e6df" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161a21" media="(prefers-color-scheme: dark)">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <script>
   // set the theme before first paint so there is no flash
@@ -34,8 +34,8 @@
 </header>
 
 <main id="main">
-  <section class="bench" aria-labelledby="lede">
-    <p class="lede" id="lede">Change a file into another format. It happens on this device, so nothing is uploaded.</p>
+  <section class="bench">
+    <div class="lede" id="lede"><!--lede:start--><h1>Change a file into another format</h1><!--lede:end--></div>
 
     <div class="dial" id="dial">
       <svg class="dial-art" viewBox="-300 -300 600 600" aria-hidden="true">
@@ -75,6 +75,8 @@
     </div>
     <ol class="tickets" id="tickets"></ol>
   </section>
+
+<!--guide-->
 </main>
 
 <footer class="foot">
