@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Recast: change a file into another format</title>
+<meta name="description" content="Convert pictures, video, sound, documents and tables in your browser. Nothing is uploaded; it works offline.">
+<meta name="theme-color" content="#e3e6df" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161a21" media="(prefers-color-scheme: dark)">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.webmanifest">
+<script>
+  // set the theme before first paint so there is no flash
+  try { const t = localStorage.getItem('recast-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+</script>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" focusable="false" width="0" height="0">
+  <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<header class="bar">
+  <a class="mark" href="./" aria-label="Recast, start over">
+    <span class="mark-ink" aria-hidden="true">recast</span><span class="mark-ink mark-ink--b" aria-hidden="true">recast</span>
+  </a>
+  <nav class="bar-nav">
+    <button type="button" class="quiet" id="theme-btn" aria-pressed="false">Night</button>
+    <button type="button" class="quiet" id="about-btn">How it works</button>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="bench" aria-labelledby="lede">
+    <p class="lede" id="lede">Change a file into another format. It happens on this device, so nothing is uploaded.</p>
+
+    <div class="dial" id="dial">
+      <svg class="dial-art" viewBox="-300 -300 600 600" aria-hidden="true">
+        <g class="dial-ink" filter="url(#ink)">
+          <circle class="dial-rim" r="292"/>
+          <circle class="dial-rim dial-rim--in" r="196"/>
+          <g id="ticks"></g>
+          <path class="dial-cross" d="M-300 0h18M282 0h18M0 -300v18M0 282v18"/>
+        </g>
+        <path id="bezel-path" d="M 0 -246 a 246 246 0 1 1 -0.01 0" fill="none"/>
+        <text class="bezel"><textPath href="#bezel-path" id="bezel"></textPath></text>
+        <circle class="dial-track" r="210" pathLength="1"/>
+        <circle class="dial-run" id="run-arc" r="210" pathLength="1" transform="rotate(-90)"/>
+      </svg>
+      <div class="targets" id="targets" role="group" aria-label="Convert to"></div>
+      <div class="core" id="core"></div>
+    </div>
+
+    <div class="samples" id="samples">
+      <span>No file to hand? Try a</span>
+      <button type="button" class="link" data-sample="field-notes.md">note</button>,
+      <button type="button" class="link" data-sample="planets.csv">table</button> or
+      <button type="button" class="link" data-sample="orbit.svg">drawing</button>.
+    </div>
+
+    <section class="rack" id="rack" hidden aria-label="Open files">
+      <ol class="plates" id="plates"></ol>
+      <div class="batch" id="batch"></div>
+    </section>
+  </section>
+
+  <section class="tray" id="tray" hidden aria-labelledby="tray-h">
+    <div class="tray-head">
+      <h2 id="tray-h">Ready to save</h2>
+      <button type="button" class="btn" id="save-all" hidden>Save all</button>
+      <button type="button" class="quiet" id="clear-all">Clear</button>
+    </div>
+    <ol class="tickets" id="tickets"></ol>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Recast runs in your browser. Your files never leave this device, and it keeps working offline after the first visit.</p>
+  <p class="foot-links"><a href="./THIRD_PARTY_NOTICES.txt">Licences</a><a href="https://github.com/" id="source-link">Source code</a></p>
+</footer>
+
+<dialog id="about" aria-labelledby="about-h">
+  <div class="sheet-head"><h2 id="about-h">How it works</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+  <div class="sheet-body" id="about-body"></div>
+</dialog>
+
+<input type="file" id="picker" multiple hidden>
+<div class="veil" id="veil" hidden><span>Let go to open</span></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

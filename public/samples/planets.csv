@@ -1,0 +1,9 @@
+Planet,Distance from Sun (million km),Day length (hours),Year length (Earth days),Moons
+Mercury,57.9,4222.6,88,0
+Venus,108.2,2802,224.7,0
+Earth,149.6,24,365.2,1
+Mars,228,24.7,687,2
+Jupiter,778.5,9.9,4331,95
+Saturn,1432,10.7,10747,146
+Uranus,2867,17.2,30589,28
+Neptune,4515,16.1,59800,16
