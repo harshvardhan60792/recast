@@ -21,6 +21,7 @@
     <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/>
     <feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
+  <filter id="goo"><feGaussianBlur stdDeviation="9"/><feColorMatrix values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9"/></filter>
 </svg>
 
 <header class="bar">
@@ -90,7 +91,7 @@
 </dialog>
 
 <input type="file" id="picker" multiple hidden>
-<div class="veil" id="veil" hidden><span>Let go to open</span></div>
+<div class="veil" id="veil" hidden><span>Let go to open</span><div class="goo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script type="module" src="./src/main.js"></script>
 </body>

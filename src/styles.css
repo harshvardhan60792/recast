@@ -76,6 +76,7 @@ button { cursor: pointer; }
 button:disabled { cursor: default; opacity: .45; }
 a { color: var(--cobalt); text-underline-offset: 3px; }
 :focus-visible { outline: 2.5px solid var(--pink); outline-offset: 3px; border-radius: 4px; }
+::selection { background: var(--pink); color: #1d2126; }
 
 /* ---------------------------------------------------------------- shared controls */
 .btn {
@@ -132,6 +133,9 @@ main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 clamp
 #ticks line { stroke-width: 1.2; }
 #ticks line.major { stroke-width: 2.4; }
 #ticks line.lit { stroke: var(--cobalt); }
+/* a file lands: a pink comet runs once round the ticks */
+#ticks.sweep line { animation: tick-sweep .55s ease-out; animation-delay: calc(var(--i) * 6ms); }
+@keyframes tick-sweep { from { stroke: var(--pink); stroke-width: 3.6; } }
 .bezel {
   font: 600 13.5px var(--dots); font-variation-settings: 'ROND' 100; letter-spacing: .22em;
   fill: var(--soft); transition: opacity .4s var(--ease);
@@ -158,7 +162,7 @@ main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 clamp
   background: var(--film);
   font: 900 clamp(17px, calc(var(--S) * .04), 25px)/1 var(--dots); font-variation-settings: 'ROND' 100;
   letter-spacing: .02em; text-transform: lowercase;
-  transition: background .15s, color .15s, border-color .15s, scale .2s var(--ease);
+  transition: background .15s, color .15s, border-color .15s, scale .2s var(--ease), translate .35s var(--ease);
   animation: target-in .5s var(--ease) backwards;
   animation-delay: calc(var(--i) * 32ms);
 }
@@ -171,6 +175,12 @@ main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 clamp
 /* on a conversion page, before any file: where the file is going */
 .target--goal { pointer-events: none; border-color: var(--cobalt); color: var(--cobalt); border-style: dashed; }
 @keyframes target-in { from { opacity: 0; translate: 0 6px; } }
+.spark {
+  position: absolute; left: 50%; top: 50%; width: 14px; height: 4px; margin: -2px 0 0 -7px;
+  border-radius: 2px; background: var(--pink); pointer-events: none; rotate: var(--r);
+  animation: spark .6s var(--ease) forwards;
+}
+@keyframes spark { to { translate: var(--dx) var(--dy); scale: .2 1; opacity: 0; } }
 
 /* the core plate: the drop slot when empty, the file's readout when full */
 .core {
@@ -193,6 +203,11 @@ main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 clamp
 .readout span { display: block; color: var(--cobalt); mix-blend-mode: var(--blend); }
 .readout span + span { position: absolute; inset: 0; color: var(--pink); transform: translate(.035em, .025em); }
 .readout.long { font-size: calc(var(--S) * .12); }
+/* while converting, the second ink drifts out of register; when done it snaps back */
+.dial.busy .readout span + span { animation: misreg 1.2s ease-in-out infinite; }
+.dial.snap .readout span + span { animation: snap .55s var(--ease); }
+@keyframes misreg { 0%, 100% { transform: translate(.035em, .025em); } 30% { transform: translate(.1em, -.03em); } 65% { transform: translate(-.04em, .08em); } }
+@keyframes snap { from { transform: translate(.12em, .07em); } 55% { transform: translate(.015em, .01em); } }
 .file-name {
   margin-top: calc(var(--S) * .025); max-width: 100%;
   font-weight: 700; font-size: clamp(15px, calc(var(--S) * .029), 18px); line-height: 1.25;
@@ -256,6 +271,14 @@ main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 clamp
 .ticket-error { font-size: 15px; color: var(--graphite); }
 .ticket-actions { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin-top: 2px; }
 .ticket-actions .btn { min-height: 40px; }
+
+.ticket-body.torn {
+  position: fixed; z-index: 60; margin: 0; pointer-events: none;
+  background: var(--paper); border-radius: 0 10px 10px 0;
+  /* the torn edge keeps half of each perforation hole */
+  -webkit-mask: radial-gradient(circle 3px at 0 50%, #0000 95%, #000) 0 0 / 100% 8px;
+  mask: radial-gradient(circle 3px at 0 50%, #0000 95%, #000) 0 0 / 100% 8px;
+}
 
 .preview {
   border-radius: 6px; overflow: hidden; background: #fff;
@@ -349,10 +372,30 @@ dialog::backdrop { background: color-mix(in srgb, var(--film) 70%, transparent);
 
 .veil {
   position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; pointer-events: none;
-  background: color-mix(in srgb, var(--film) 55%, transparent);
+  background: color-mix(in srgb, var(--film) 88%, transparent);
   box-shadow: inset 0 0 0 6px var(--pink);
 }
-.veil span { font: 900 clamp(40px, 9vw, 110px)/1 var(--dots); font-variation-settings: 'ROND' 100; color: var(--pink); }
+.veil span { position: relative; z-index: 1; font: 900 clamp(40px, 9vw, 110px)/1 var(--dots); font-variation-settings: 'ROND' 100; color: var(--pink); }
+/* a pool of ink under the words, its drops melting into each other */
+.goo {
+  position: absolute; left: 50%; top: calc(50% + clamp(50px, 9vw, 116px)); width: min(92vw, 640px); height: 130px;
+  translate: -50% 0; filter: url(#goo);
+}
+.goo i {
+  position: absolute; left: 50%; top: 50%; width: var(--s); height: var(--s); margin: calc(var(--s) / -2);
+  border-radius: 50%; background: var(--pink); animation: drip var(--t) ease-in-out infinite alternate;
+}
+.goo i:nth-child(1) { --s: 70px; --t: 2.1s; --x: min(-34vw, -230px); }
+.goo i:nth-child(2) { --s: 46px; --t: 1.4s; --x: min(30vw, 190px); }
+.goo i:nth-child(3) { --s: 58px; --t: 2.7s; --x: -70px; }
+.goo i:nth-child(4) { --s: 30px; --t: 1.15s; --x: min(36vw, 250px); }
+.goo i:nth-child(5) { --s: 40px; --t: 1.8s; --x: 110px; }
+@keyframes drip { from { transform: translate(var(--x), 8px); } to { transform: translate(calc(var(--x) * -1), -8px); } }
+
+/* night and day spread out from the switch */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: spread .6s var(--ease); }
+@keyframes spread { from { clip-path: circle(0 at var(--vx, 100%) var(--vy, 0)); } to { clip-path: circle(150vmax at var(--vx, 100%) var(--vy, 0)); } }
 .toast {
   position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 45;
   background: var(--graphite); color: var(--film); padding: 12px 18px; border-radius: 10px; max-width: min(92vw, 480px);

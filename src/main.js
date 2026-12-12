@@ -4,6 +4,7 @@ import './styles.css';
 import { FORMATS, FAMILIES, READABLE, targetsFor, engineFor, detect, ext, baseName, canRead } from './formats.js';
 import { convert, combinePdf, warm, pdfThumb, zip } from './run.js';
 import { optionsFor } from './options.js';
+import { scramble, replay, magnet, sparks, tear, tab, finished, spread, hello } from './fx.js';
 
 const $ = (s) => document.querySelector(s);
 
@@ -46,12 +47,12 @@ function paintTheme() {
   themeBtn.textContent = isNight() ? 'Day' : 'Night';
   themeBtn.setAttribute('aria-pressed', String(isNight()));
 }
-themeBtn.onclick = () => {
+themeBtn.onclick = () => spread(themeBtn, () => {
   const next = isNight() ? 'day' : 'night';
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem('recast-theme', next); } catch {}
   paintTheme();
-};
+});
 paintTheme();
 
 // ---------------------------------------------------------------- the dial's ink
@@ -69,6 +70,7 @@ for (let i = 0; i < TICKS; i++) {
   l.setAttribute('x2', (Math.sin(a) * r2).toFixed(1));
   l.setAttribute('y2', (-Math.cos(a) * r2).toFixed(1));
   if (major) l.classList.add('major');
+  l.style.setProperty('--i', i);
   ticksG.append(l);
 }
 const bezel = $('#bezel');
@@ -78,8 +80,13 @@ bezel.setAttribute('lengthAdjust', 'spacing');
 
 const runArc = $('#run-arc');
 function ring(p) {
-  if (p == null) { runArc.classList.remove('on'); return; }
+  if (p == null) {
+    runArc.classList.remove('on');
+    if (dial.classList.contains('busy')) { dial.classList.remove('busy'); replay(dial, 'snap'); }
+    return;
+  }
   runArc.classList.add('on');
+  dial.classList.add('busy');
   runArc.style.strokeDasharray = `${Math.max(0.002, Math.min(1, p))} 1`;
 }
 
@@ -144,6 +151,7 @@ function draw() {
   $('#samples').hidden = files.length > 0 || !!PRESET;
 }
 
+let shownKey = '';
 function drawCore() {
   dial.classList.toggle('has-file', !!cur);
   dial.classList.toggle('preset', !cur && !!PRESET);
@@ -167,6 +175,11 @@ function drawCore() {
   const f = cur;
   const code = f.format ? ext(f.format) : '?';
   const readout = h('div', { class: `readout${code.length > 4 ? ' long' : ''}`, 'aria-hidden': 'true' }, h('span', { text: code }), h('span', { text: code }));
+  if (shownKey !== `${f.id}:${code}`) {
+    shownKey = `${f.id}:${code}`;
+    scramble(readout.children, code);
+    replay(ticksG, 'sweep');
+  }
   const kids = [
     readout,
     h('p', { class: 'file-name', title: f.name, text: f.name }),
@@ -205,7 +218,7 @@ function drawTargets() {
       'aria-label': `Convert to ${FORMATS[t.to].label}`, title: FORMATS[t.to].label,
       onpointerenter: () => warm(t.engine, f.format, t.to),
       onfocus: () => warm(t.engine, f.format, t.to),
-      onclick: () => start(f, t.to),
+      onclick: (e) => { sparks(e.currentTarget); start(f, t.to); },
     }, ext(t.to));
   }));
   paintTicks(lit);
@@ -260,6 +273,13 @@ const tickets = [];
 const tray = $('#tray');
 const list = $('#tickets');
 
+function tabNow() {
+  const run = tickets.filter((t) => t.state === 'run');
+  if (!run.length) return tab(null);
+  const p = run.reduce((n, t) => n + (t.p || 0), 0) / run.length;
+  tab(p, run.length > 1 ? `${run.length} files` : run[0].el.querySelector('.ticket-name')?.textContent || '');
+}
+
 function updateTray() {
   tray.hidden = tickets.length === 0;
   const done = tickets.filter((t) => t.state === 'done');
@@ -274,7 +294,7 @@ function start(f, to, options, quiet) {
     if (!quiet) { existing.el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); flash(existing.el); }
     return existing;
   }
-  if (existing) existing.remove();
+  if (existing) existing.remove(true);
   const t = ticket(f, to);
   t.run(options || {});
   return t;
@@ -304,13 +324,14 @@ function ticket(f, to, extra = {}) {
   if (tickets.length === 1) requestAnimationFrame(() => tray.scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
 
   const url = (blob) => { const u = URL.createObjectURL(blob); t.urls.push(u); return u; };
-  t.remove = () => {
+  t.remove = (instant, delay = 0) => {
+    if (t.gone) return;
+    t.gone = true;
     t.cancel?.();
-    t.urls.forEach(URL.revokeObjectURL);
-    t.el.remove();
     tickets.splice(tickets.indexOf(t), 1);
     if (f.done.get(to) === t) { f.done.delete(to); stateOf(f, to, ''); }
-    updateTray();
+    const finish = () => { t.urls.forEach(URL.revokeObjectURL); t.el.remove(); updateTray(); tabNow(); };
+    if (instant) finish(); else tear(t.el, finish, delay);
   };
 
   const title = h('p', { class: 'ticket-name', text: extra.label ? `${extra.label}` : `${baseName(f.name)}.${ext(to)}` });
@@ -323,6 +344,8 @@ function ticket(f, to, extra = {}) {
   };
   t.progress = (p) => {
     if (p == null || !t.meter) return;
+    t.p = p;
+    tabNow();
     t.meter.classList.remove('wait');
     t.meter.style.setProperty('--p', p);
     if (f === cur) ring(p);
@@ -342,14 +365,16 @@ function ticket(f, to, extra = {}) {
       t.ms = performance.now() - began;
       stateOf(f, to, 'done');
       await t.paintDone();
+      finished(title.textContent);
     } catch (e) {
       const msg = String(e?.message || e);
-      if (msg === 'Cancelled') { t.remove(); }
+      if (msg === 'Cancelled') { t.remove(true); }
       else { t.state = 'error'; stateOf(f, to, 'error'); t.paintError(msg); }
     } finally {
       if (f === cur && ![...cur.done.values()].some((x) => x.state === 'run')) ring(null);
       t.el.dataset.state = t.state;
       updateTray();
+      tabNow();
     }
   };
 
@@ -366,7 +391,7 @@ function ticket(f, to, extra = {}) {
     body.replaceChildren(title, h('p', { class: 'ticket-error', text: msg }),
       h('div', { class: 'ticket-actions' },
         h('button', { type: 'button', class: 'btn', text: 'Try again', onclick: () => t.run(t.opts) }),
-        h('button', { type: 'button', class: 'quiet', text: 'Remove', onclick: t.remove })));
+        h('button', { type: 'button', class: 'quiet', text: 'Remove', onclick: () => t.remove() })));
   };
 
   t.paintDone = async () => {
@@ -385,7 +410,7 @@ function ticket(f, to, extra = {}) {
     const saveBtn = h('button', { type: 'button', class: 'btn btn--ink', text: 'Save', onclick: () => save(r.files, outName) });
     const opts = optionsFor(f.format, to);
     const adjustBtn = opts.length ? h('button', { type: 'button', class: 'quiet', 'aria-expanded': 'false', text: 'Adjust', onclick: () => toggleAdjust() }) : null;
-    const actions = h('div', { class: 'ticket-actions' }, saveBtn, adjustBtn, h('button', { type: 'button', class: 'quiet', text: 'Remove', onclick: t.remove }));
+    const actions = h('div', { class: 'ticket-actions' }, saveBtn, adjustBtn, h('button', { type: 'button', class: 'quiet', text: 'Remove', onclick: () => t.remove() }));
     const notes = r.notes.length ? h('ul', { class: 'ticket-notes' }, r.notes.map((n) => h('li', { text: n }))) : null;
     body.replaceChildren(...[preview, title, h('p', { class: 'ticket-meta', text: meta }), notes, actions].filter(Boolean));
 
@@ -468,7 +493,7 @@ $('#save-all').onclick = async () => {
   const all = tickets.filter((t) => t.state === 'done').reverse().flatMap((t) => t.result.files);
   save([{ name: 'x', blob: await zip(all) }], 'recast-files.zip');
 };
-$('#clear-all').onclick = () => { [...tickets].forEach((t) => t.remove()); };
+$('#clear-all').onclick = () => { [...tickets].forEach((t, i) => t.remove(false, Math.min(i, 12) * 45)); };
 
 // ---------------------------------------------------------------- about
 
@@ -547,6 +572,8 @@ async function takeShared() {
 
 draw();
 takeShared();
+magnet(dial, '.target:not(.target--goal)');
+hello($('#source-link').href);
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   addEventListener('load', () => navigator.serviceWorker.register(new URL('sw.js', ROOT), { scope: ROOT.href }).catch(() => {}));

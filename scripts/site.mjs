@@ -199,8 +199,13 @@ function notFound(site) {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Page not found | ${NAME}</title><meta name="robots" content="noindex">
 <style>body{margin:0;min-height:100svh;display:grid;place-items:center;background:#e3e6df;color:#1d2126;font:18px/1.5 system-ui,sans-serif;text-align:center;padding:24px}
-@media (prefers-color-scheme:dark){body{background:#161a21;color:#e3e6df}a{color:#8a9bff}}a{color:#2b44d4;font-weight:600}h1{font-size:28px;margin:0 0 8px}</style></head>
-<body><main><h1>There’s no page here</h1><p>The converter is still where it was.</p><p><a href="${esc(home)}">Open Recast</a></p></main></body></html>
+@media (prefers-color-scheme:dark){body{background:#161a21;color:#e3e6df}a{color:#8a9bff}}a{color:#2b44d4;font-weight:600}h1{font-size:28px;margin:0 0 8px}
+.n{position:relative;font:900 clamp(96px,26vw,220px)/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:-.04em;margin-bottom:12px}
+.n span{display:block;color:#2b44d4;mix-blend-mode:multiply}.n span+span{position:absolute;inset:0;color:#ff4d8d;animation:j 2.4s steps(1) infinite}
+@media (prefers-color-scheme:dark){.n span{mix-blend-mode:screen}}
+@keyframes j{0%{transform:translate(4px,3px)}8%{transform:translate(-7px,1px)}10%{transform:translate(9px,-2px)}12%,70%{transform:translate(4px,3px)}72%{transform:translate(2px,-6px)}74%{transform:translate(4px,3px)}}
+@media (prefers-reduced-motion:reduce){.n span+span{animation:none}}</style></head>
+<body><main><div class="n" aria-hidden="true"><span>404</span><span>404</span></div><h1>There’s no page here</h1><p>The converter is still where it was.</p><p><a href="${esc(home)}">Open Recast</a></p></main></body></html>
 `;
 }
 
