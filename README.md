@@ -85,17 +85,14 @@ Either of these costs nothing. Pick one and keep it: search engines tie a page's
 No bandwidth limit, a short address of your choosing (`https://<name>.pages.dev`), and it sends the headers in [`public/_headers`](public/_headers), which turn on multi-threaded AVIF encoding and tighter security.
 
 1. Make a free Cloudflare account and open **Workers & Pages → Create → Pages → Connect to Git**.
-2. Choose this repository. Build command: `npm run build`. Build output directory: `dist`.
-3. Under **Environment variables**, add `SITE_URL` = `https://<name>.pages.dev`.
-4. Save and deploy. Every push to `main` publishes again.
-5. Delete `.github/workflows/deploy.yml`, which is only for GitHub Pages.
+2. Choose this repository. Framework preset: **None**. Build command: `npm run build`. Build output directory: `dist`.
+3. Save and deploy. Every push to `main` publishes again.
 
-### GitHub Pages
+The build reads its address from Cloudflare, so the sitemap and canonical links are right without any settings. If you later add your own domain, set the `SITE_URL` environment variable in the Cloudflare project to it.
 
-Uses only your GitHub account. The site lives at `https://<your-user>.github.io/<repository>/`. GitHub Pages has a soft limit of 100 GB of traffic a month and ignores `_headers`, so AVIF encoding runs on one thread.
+### Anywhere else
 
-1. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
-2. Push to `main`, or run the workflow from the **Actions** tab. The workflow fills in `SITE_URL` by itself.
+`npm run build` makes plain static files in `dist/` that any host can serve. Set `SITE_URL` to the site's address when you build.
 
 ### After it's live
 

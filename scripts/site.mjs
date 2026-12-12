@@ -13,9 +13,21 @@ const PLURAL = { image: 'Pictures', video: 'Video', audio: 'Sound', document: 'D
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+// On Cloudflare Pages the build is told its deployment address, such as
+// https://3f2a1b.recast.pages.dev; the site's own address is that without the first part.
+function cloudflareUrl() {
+  try {
+    const host = new URL(process.env.CF_PAGES_URL || '').hostname;
+    const parts = host.split('.');
+    if (!host.endsWith('.pages.dev') || parts.length < 3) return '';
+    return `https://${parts.slice(-3).join('.')}/`;
+  } catch { return ''; }
+}
+
 function siteUrl() {
   let u = process.env.SITE_URL || '';
   if (!u) try { u = JSON.parse(readFileSync(resolve('package.json'), 'utf8')).homepage || ''; } catch {}
+  if (!u) u = cloudflareUrl();
   if (!u) return '';
   return u.endsWith('/') ? u : u + '/';
 }
