@@ -113,6 +113,7 @@ a { color: var(--cobalt); text-underline-offset: 3px; }
   padding: 6px 0;
 }
 .mark-ink { display: block; color: var(--cobalt); mix-blend-mode: var(--blend); }
+.mark-ink--b::before { content: 'recast'; }
 .mark-ink--b { position: absolute; inset: 6px 0 auto 0; color: var(--pink); transform: translate(2px, 1.5px); }
 .bar-nav { display: flex; gap: 18px; }
 
