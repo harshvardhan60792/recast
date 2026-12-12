@@ -1,5 +1,7 @@
 # Recast
 
+**[Open Recast](https://harshvardhan60792.github.io/recast/)**
+
 Recast changes a file into another format, right in your browser. Drop a picture, a video, a song, a document or a spreadsheet on the dial and press the format you want. Your file never leaves your computer: there is no server, nothing is uploaded, and after the first visit it works offline.
 
 ![The Recast dial with a HEIC photo loaded and its formats around the edge](docs/screenshot.jpg)
@@ -78,17 +80,24 @@ It uses Playwright; install it with `npm i -D playwright && npx playwright insta
 
 ## Publishing for free
 
-Either of these costs nothing. Pick one and keep it: search engines tie a page's ranking to its address, so moving later starts over.
+### GitHub Pages
 
-### Cloudflare Pages (recommended)
+The site lives at `https://<your-user>.github.io/<repository>/`. A workflow (`.github/workflows/deploy.yml`) builds and publishes it on every push to `main`, and fills in the site's address by itself.
 
-No bandwidth limit, a short address of your choosing (`https://<name>.pages.dev`), and it sends the headers in [`public/_headers`](public/_headers), which turn on multi-threaded AVIF encoding and tighter security.
+1. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
+2. Push to `main`, or run the workflow from the **Actions** tab.
+
+GitHub Pages has a soft limit of 100 GB of traffic a month and ignores `public/_headers`, so AVIF encoding runs on one thread.
+
+### Cloudflare Pages
+
+No bandwidth limit, an address like `https://<name>.pages.dev`, and it sends the headers in [`public/_headers`](public/_headers), which turn on multi-threaded AVIF encoding and tighter security.
 
 1. Make a free Cloudflare account and open **Workers & Pages → Create → Pages → Connect to Git**.
 2. Choose this repository. Framework preset: **None**. Build command: `npm run build`. Build output directory: `dist`.
-3. Save and deploy. Every push to `main` publishes again.
+3. Save and deploy. The build reads its address from Cloudflare, so no settings are needed.
 
-The build reads its address from Cloudflare, so the sitemap and canonical links are right without any settings. If you later add your own domain, set the `SITE_URL` environment variable in the Cloudflare project to it.
+Search engines tie a page's ranking to its address, so pick one host and stay with it if you can.
 
 ### Anywhere else
 

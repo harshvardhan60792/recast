@@ -42,5 +42,10 @@
   },
   "devDependencies": {
     "vite": "^8.4.2"
+  },
+  "homepage": "https://harshvardhan60792.github.io/recast/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/harshvardhan60792/recast.git"
   }
 }

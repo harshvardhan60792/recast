@@ -14,8 +14,8 @@
   --blend: multiply;
   --grain: .38;
 
-  --text: 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible', system-ui, sans-serif;
-  --dots: 'Doto Variable', 'Courier New', monospace;
+  --text: 'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, sans-serif;
+  --dots: 'Doto Variable', 'Doto', 'Courier New', monospace;
   --S: clamp(300px, min(94vw, calc(100svh - 230px)), 620px);
   --ease: cubic-bezier(.2, .8, .2, 1);
   color-scheme: light;
@@ -419,3 +419,6 @@ dialog::backdrop { background: color-mix(in srgb, var(--film) 70%, transparent);
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* only in the look-and-feel preview build */
+.preview-note { margin: 10px auto 0; padding: 6px 14px; border: 1.5px dashed var(--cobalt); border-radius: 999px; color: var(--cobalt); font-size: 14px; text-align: center; width: fit-content; max-width: calc(100% - 32px); }
